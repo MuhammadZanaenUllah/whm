@@ -6,9 +6,9 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import EmptyState from '@/components/ui/EmptyState';
 import api, { getErrorMessage } from '@/lib/api';
 import toast from 'react-hot-toast';
-import { Users, Plus, Trash2, PauseCircle, PlayCircle, Copy, Search, Filter, UserCheck, ExternalLink } from 'lucide-react';
+import { Users, Plus, Trash2, PauseCircle, PlayCircle, Search, Filter, ExternalLink, TerminalSquare } from 'lucide-react';
 
-interface Account { id: string; username: string; primaryDomain: string; email: string; status: string; role: string; packageId: string; createdAt: string; }
+interface Account { id: string; username: string; primaryDomain: string; email: string; status: string; role: string; packageId: string; createdAt: string; features: Record<string, boolean>; }
 interface Package { id: string; name: string; }
 
 const STATUS_BADGE: Record<string, string> = { active: 'badge-success', suspended: 'badge-warning', terminated: 'badge-danger', provisioning: 'badge-info' };
@@ -102,11 +102,23 @@ export default function AccountsPage() {
     finally { setActionLoad(false); }
   };
 
+  const toggleTerminal = async (acc: Account) => {
+    const enabling = !acc.features?.terminal;
+    try {
+      const res = await api.patch(`/whm/accounts/${acc.id}/features`, { terminal: enabling });
+      setAccounts((prev) => prev.map((a) => a.id === acc.id ? { ...a, features: res.data.data.features } : a));
+      toast.success(`Terminal ${enabling ? 'enabled' : 'disabled'} for ${acc.username}`);
+    } catch (err) { toast.error(getErrorMessage(err)); }
+  };
+
   const impersonate = async (acc: Account) => {
     try {
       const res = await api.post(`/whm/accounts/${acc.id}/impersonation`);
-      navigator.clipboard.writeText(res.data.data.token);
-      toast.success('cPanel token copied to clipboard (1h TTL)');
+      const { token, accountId, username } = res.data.data;
+      const cpanelUrl = process.env.NEXT_PUBLIC_CPANEL_URL || 'http://localhost:3001';
+      const ssoUrl = `${cpanelUrl}/auth/sso?token=${encodeURIComponent(token)}&accountId=${encodeURIComponent(accountId)}&username=${encodeURIComponent(username)}&role=user`;
+      window.open(ssoUrl, '_blank', 'noopener,noreferrer');
+      toast.success(`Opened cPanel for ${username}`);
     } catch (err) { toast.error(getErrorMessage(err)); }
   };
 
@@ -159,7 +171,16 @@ export default function AccountsPage() {
                             {a.status === 'suspended' && (
                               <button className="btn btn-icon btn-success" onClick={() => handleUnsuspend(a)} title="Unsuspend"><PlayCircle size={13} /></button>
                             )}
-                            <button className="btn btn-icon btn-secondary text-slate-400" onClick={() => impersonate(a)} title="Copy cPanel token"><Copy size={13} /></button>
+                            {a.role !== 'admin' && (
+                              <button
+                                className={`btn btn-icon ${a.features?.terminal ? 'btn-success' : 'btn-secondary text-slate-400'}`}
+                                onClick={() => toggleTerminal(a)}
+                                title={a.features?.terminal ? 'Disable Terminal' : 'Enable Terminal'}
+                              >
+                                <TerminalSquare size={13} />
+                              </button>
+                            )}
+                            <button className="btn btn-icon btn-secondary text-slate-400" onClick={() => impersonate(a)} title="Open in cPanel"><ExternalLink size={13} /></button>
                             {a.role !== 'admin' && (
                               <button className="btn btn-icon btn-danger" onClick={() => setTerminating(a)} title="Terminate"><Trash2 size={13} /></button>
                             )}
