@@ -35,6 +35,13 @@ const TYPE_COLORS: Record<string, string> = {
 
 const BLANK_RECORD = { name: '@', type: 'A', ttl: '300', content: '', priority: '10' };
 
+// Derived once from NEXT_PUBLIC_API_URL so new zones default to this server's real IP
+// without the value being hardcoded here (it only lives in .env.local).
+const SERVER_HOST = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_API_URL || 'https://localhost:2087').hostname; }
+  catch { return 'localhost'; }
+})();
+
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function DNSPage() {
@@ -45,7 +52,7 @@ export default function DNSPage() {
   const [records, setRecords]             = useState<Record<string, ZoneRecord[]>>({});
   const [recsLoading, setRecsLoading]     = useState<Record<string, boolean>>({});
   const [showAdd, setShowAdd]             = useState(false);
-  const [addForm, setAddForm]             = useState({ zone: '', ip: '' });
+  const [addForm, setAddForm]             = useState({ zone: '', ip: SERVER_HOST });
   const [adding, setAdding]               = useState(false);
   const [addRecord, setAddRecord]         = useState(BLANK_RECORD);
   const [addingRecord, setAddingRecord]   = useState(false);
@@ -363,7 +370,7 @@ export default function DNSPage() {
                                   </label>
                                   <input type="text"
                                     placeholder={
-                                      addRecord.type === 'A' ? '65.21.125.14' :
+                                      addRecord.type === 'A' ? '203.0.113.10' :
                                       addRecord.type === 'MX' ? 'mail.example.com' :
                                       addRecord.type === 'TXT' ? 'v=spf1 ip4:… ~all' :
                                       addRecord.type === 'CNAME' ? 'target.example.com' : ''
@@ -413,7 +420,7 @@ export default function DNSPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">Default IP Address</label>
-                <input type="text" required placeholder="65.21.125.14" value={addForm.ip}
+                <input type="text" required placeholder={SERVER_HOST} value={addForm.ip}
                   onChange={(e) => setAddForm((f) => ({ ...f, ip: e.target.value }))}
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400" />
               </div>

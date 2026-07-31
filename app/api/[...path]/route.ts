@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import https from 'https';
 
-const BACKEND = process.env.BACKEND_URL || 'https://65.21.125.14:2087';
+const BACKEND = process.env.BACKEND_URL || 'https://localhost:2087';
 const agent = new https.Agent({ rejectUnauthorized: false });
 
 function buildForwardHeaders(request: NextRequest): Record<string, string> {

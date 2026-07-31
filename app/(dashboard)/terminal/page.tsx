@@ -6,6 +6,12 @@ import '@xterm/xterm/css/xterm.css';
 
 type Status = 'connecting' | 'connected' | 'disconnected' | 'error';
 
+// Derived once from NEXT_PUBLIC_API_URL so the server IP only ever lives in one place (.env.local).
+const API_HOST = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_API_URL || 'https://localhost:2087').hostname; }
+  catch { return 'localhost'; }
+})();
+
 export default function TerminalPage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<import('@xterm/xterm').Terminal | null>(null);
@@ -65,11 +71,11 @@ export default function TerminalPage() {
       const ro = new ResizeObserver(() => { try { fitAddon.fit(); } catch {} });
       ro.observe(containerRef.current);
 
-      // Build WebSocket URL — plain ws:// via nginx proxy on port 8080 (no cert issue)
+      // Build WebSocket URL — plain ws:// via nginx proxy on port 8080 (no cert issue).
       const token = localStorage.getItem('whm_token') || '';
-      const wsUrl = `ws://65.21.125.14:8080/ws/whm-terminal?token=${token}`;
+      const wsUrl = `ws://${API_HOST}:8080/ws/whm-terminal?token=${token}`;
 
-      term.writeln('\x1b[2m\x1b[36mConnecting to root@65.21.125.14...\x1b[0m\r\n');
+      term.writeln(`\x1b[2m\x1b[36mConnecting to root@${API_HOST}...\x1b[0m\r\n`);
 
       ws = new WebSocket(wsUrl);
       wsRef.current = ws;
@@ -175,7 +181,7 @@ export default function TerminalPage() {
               <span className="w-3 h-3 rounded-full bg-amber-400/80" />
               <span className="w-3 h-3 rounded-full bg-green-500/80" />
             </div>
-            <span className="flex-1 text-center text-slate-500 text-xs font-mono">root@65.21.125.14 — WHM Terminal</span>
+            <span className="flex-1 text-center text-slate-500 text-xs font-mono">root@{API_HOST} — WHM Terminal</span>
             <div className="flex items-center gap-3">
               {statusBadge}
               {(status === 'disconnected' || status === 'error') && (
