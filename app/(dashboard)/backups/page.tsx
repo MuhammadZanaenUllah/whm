@@ -40,15 +40,15 @@ export default function BackupsPage() {
   const [delLoading, setDelLoading] = useState(false);
 
   const load = () => {
-    api.get('/whm/backups').then((r) => setBackups(r.data.data || [])).catch(() => {});
-    api.get('/whm/backups/destinations').then((r) => setDestinations(r.data.data || [])).catch(() => {}).finally(() => setLoading(false));
+    api.get('/wshm/backups').then((r) => setBackups(r.data.data || [])).catch(() => {});
+    api.get('/wshm/backups/destinations').then((r) => setDestinations(r.data.data || [])).catch(() => {}).finally(() => setLoading(false));
   };
   useEffect(() => { load(); }, []);
 
   const createBackup = async () => {
     setCreating(true);
     try {
-      const res = await api.post('/whm/backups/create', { type: backupType });
+      const res = await api.post('/wshm/backups/create', { type: backupType });
       toast.success(`Backup started — Job: ${res.data.data.jobId}`);
       setTimeout(load, 2000);
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -59,7 +59,7 @@ export default function BackupsPage() {
     if (!deletingBackup || delLoading) return;
     setDelLoading(true);
     try {
-      await api.delete(`/whm/backups/${deletingBackup}`);
+      await api.delete(`/wshm/backups/${deletingBackup}`);
       toast.success('Backup deleted');
       setDeletingBackup(null);
       load();
@@ -70,7 +70,7 @@ export default function BackupsPage() {
   const addDestination = async () => {
     setSaving(true);
     try {
-      await api.post('/whm/backups/destinations', { ...destForm, config: destForm.config });
+      await api.post('/wshm/backups/destinations', { ...destForm, config: destForm.config });
       toast.success('Destination added'); setShowAddDest(false); load();
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setSaving(false); }

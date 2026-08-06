@@ -24,7 +24,7 @@ export default function AlertsPage() {
 
   const load = (silent = false) => {
     if (!silent) setRefreshing(true);
-    return api.get('/whm/alerts')
+    return api.get('/wshm/alerts')
       .then((r) => setAlerts(r.data.data || []))
       .catch(() => {})
       .finally(() => { setLoading(false); setRefreshing(false); });
@@ -39,7 +39,7 @@ export default function AlertsPage() {
   const handleCreate = async () => {
     setSaving(true);
     try {
-      await api.post('/whm/alerts', form);
+      await api.post('/wshm/alerts', form);
       toast.success('Alert threshold created'); setShowCreate(false); load();
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setSaving(false); }
@@ -49,7 +49,7 @@ export default function AlertsPage() {
     if (!deletingAlert || delLoading) return;
     setDelLoading(true);
     try {
-      await api.delete(`/whm/alerts/${deletingAlert}`);
+      await api.delete(`/wshm/alerts/${deletingAlert}`);
       toast.success('Alert deleted');
       setDeletingAlert(null);
       load();
@@ -59,14 +59,14 @@ export default function AlertsPage() {
 
   const testAlert = async (id: string) => {
     try {
-      await api.post(`/whm/alerts/${id}/test`);
+      await api.post(`/wshm/alerts/${id}/test`);
       toast.success('Test notification sent');
       load(true);
     } catch (err) { toast.error(getErrorMessage(err)); }
   };
 
   const toggleEnabled = async (alert: Alert) => {
-    try { await api.patch(`/whm/alerts/${alert.id}`, { enabled: !alert.enabled }); toast.success(`Alert ${!alert.enabled ? 'enabled' : 'disabled'}`); load(); }
+    try { await api.patch(`/wshm/alerts/${alert.id}`, { enabled: !alert.enabled }); toast.success(`Alert ${!alert.enabled ? 'enabled' : 'disabled'}`); load(); }
     catch (err) { toast.error(getErrorMessage(err)); }
   };
 

@@ -25,7 +25,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="min-h-screen flex items-center justify-center" style={{ background: '#0f1929' }}>
         <div className="text-center">
           <div style={{ width: 28, height: 28, border: '2px solid rgba(70,105,250,0.3)', borderTopColor: '#4669fa', borderRadius: '50%', animation: 'spin .7s linear infinite', margin: '0 auto' }} />
-          <p className="text-slate-500 text-xs mt-3">Loading WHM…</p>
+          <p className="text-slate-500 text-xs mt-3">Loading WSHM…</p>
         </div>
       </div>
     );

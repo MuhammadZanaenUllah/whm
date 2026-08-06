@@ -72,8 +72,8 @@ export default function TerminalPage() {
       ro.observe(containerRef.current);
 
       // Build WebSocket URL — plain ws:// via nginx proxy on port 8080 (no cert issue).
-      const token = localStorage.getItem('whm_token') || '';
-      const wsUrl = `ws://${API_HOST}:8080/ws/whm-terminal?token=${token}`;
+      const token = localStorage.getItem('wshm_token') || '';
+      const wsUrl = `ws://${API_HOST}:8080/ws/wshm-terminal?token=${token}`;
 
       term.writeln(`\x1b[2m\x1b[36mConnecting to root@${API_HOST}...\x1b[0m\r\n`);
 
@@ -181,7 +181,7 @@ export default function TerminalPage() {
               <span className="w-3 h-3 rounded-full bg-amber-400/80" />
               <span className="w-3 h-3 rounded-full bg-green-500/80" />
             </div>
-            <span className="flex-1 text-center text-slate-500 text-xs font-mono">root@{API_HOST} — WHM Terminal</span>
+            <span className="flex-1 text-center text-slate-500 text-xs font-mono">root@{API_HOST} — WSHM Terminal</span>
             <div className="flex items-center gap-3">
               {statusBadge}
               {(status === 'disconnected' || status === 'error') && (

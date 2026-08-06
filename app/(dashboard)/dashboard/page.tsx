@@ -45,16 +45,16 @@ export default function DashboardPage() {
 
   useEffect(() => {
     // Load static data
-    api.get('/whm/accounts?perPage=1').then((r) => {
+    api.get('/wshm/accounts?perPage=1').then((r) => {
       const total = r.data.meta?.total || 0;
       setAccountStats({ total, active: total, suspended: 0, provisioning: 0 });
     }).catch(() => {});
-    api.get('/whm/packages').then((r) => setPackageCount(r.data.data?.length || 0)).catch(() => {});
-    api.get('/whm/services').then((r) => setServices(r.data.data || [])).catch(() => {});
-    api.get('/whm/monitor/snapshot').then((r) => setMetrics(r.data.data)).catch(() => {});
+    api.get('/wshm/packages').then((r) => setPackageCount(r.data.data?.length || 0)).catch(() => {});
+    api.get('/wshm/services').then((r) => setServices(r.data.data || [])).catch(() => {});
+    api.get('/wshm/monitor/snapshot').then((r) => setMetrics(r.data.data)).catch(() => {});
 
     // SSE stream
-    const url = getSSEUrl('/whm/monitor/stream');
+    const url = getSSEUrl('/wshm/monitor/stream');
     const es = new EventSource(url);
     esRef.current = es;
     es.addEventListener('metrics', (e) => { try { setMetrics(JSON.parse(e.data)); setSseConnected(true); } catch {} });
@@ -68,8 +68,8 @@ export default function DashboardPage() {
   const installService = async (name: string) => {
     setInstallingService(name);
     try {
-      await api.post('/whm/services/install', { service: name });
-      const r = await api.get('/whm/services');
+      await api.post('/wshm/services/install', { service: name });
+      const r = await api.get('/wshm/services');
       setServices(r.data.data || []);
     } catch {
       // silently ignore — user can check the services page
@@ -112,7 +112,7 @@ export default function DashboardPage() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               {services.length === 0 ? (
-                <div className="col-span-2 text-center py-4"><button className="btn btn-secondary btn-sm" onClick={() => api.get('/whm/services').then((r) => setServices(r.data.data || []))}><RefreshCw size={12} /> Refresh Services</button></div>
+                <div className="col-span-2 text-center py-4"><button className="btn btn-secondary btn-sm" onClick={() => api.get('/wshm/services').then((r) => setServices(r.data.data || []))}><RefreshCw size={12} /> Refresh Services</button></div>
               ) : (
                 services.map((s) => (
                   <div key={s.name} className={`flex items-center gap-2 p-2.5 rounded-lg border text-xs ${s.status === 'active' ? 'border-green-100 bg-green-50/50' : s.status === 'not_installed' ? 'border-slate-100 bg-slate-50/50' : 'border-red-100 bg-red-50/50'}`}>

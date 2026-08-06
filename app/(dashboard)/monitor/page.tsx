@@ -98,10 +98,10 @@ export default function MonitorPage() {
   const abortRef = useRef<AbortController | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
-  const loadServices = () => api.get('/whm/services').then((r) => setServices(r.data.data || [])).catch(() => { });
-  const loadProcesses = () => api.get('/whm/processes').then((r) => setProcesses(r.data.data || [])).catch(() => { });
-  const loadMailQueue = () => api.get('/whm/mailqueue').then((r) => setMailQueue(r.data.data || [])).catch(() => { });
-  const loadLogs = () => api.get(`/whm/logs?service=${logService}&lines=200`).then((r) => setLogLines(r.data.data || [])).catch(() => { });
+  const loadServices = () => api.get('/wshm/services').then((r) => setServices(r.data.data || [])).catch(() => { });
+  const loadProcesses = () => api.get('/wshm/processes').then((r) => setProcesses(r.data.data || [])).catch(() => { });
+  const loadMailQueue = () => api.get('/wshm/mailqueue').then((r) => setMailQueue(r.data.data || [])).catch(() => { });
+  const loadLogs = () => api.get(`/wshm/logs?service=${logService}&lines=200`).then((r) => setLogLines(r.data.data || [])).catch(() => { });
 
   useEffect(() => {
     let active = true;
@@ -109,9 +109,9 @@ export default function MonitorPage() {
     abortRef.current = ctrl;
 
     (async () => {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('whm_token') : '';
+      const token = typeof window !== 'undefined' ? localStorage.getItem('wshm_token') : '';
       try {
-        const res = await fetch('/api/whm/monitor/stream', {
+        const res = await fetch('/api/wshm/monitor/stream', {
           headers: { Authorization: `Bearer ${token}` },
           signal: ctrl.signal,
         });
@@ -170,7 +170,7 @@ export default function MonitorPage() {
   }, [logLines]);
 
   const restartService = async (name: string) => {
-    try { await api.post(`/whm/services/${name}/restart`); toast.success(`${name} restarted`); loadServices(); }
+    try { await api.post(`/wshm/services/${name}/restart`); toast.success(`${name} restarted`); loadServices(); }
     catch (err) { toast.error(getErrorMessage(err)); }
   };
 
@@ -178,7 +178,7 @@ export default function MonitorPage() {
     if (!killingPid || killLoading) return;
     setKillLoading(true);
     try {
-      await api.delete(`/whm/processes/${killingPid}`);
+      await api.delete(`/wshm/processes/${killingPid}`);
       toast.success('Process killed');
       setKillingPid(null);
       loadProcesses();
@@ -188,12 +188,12 @@ export default function MonitorPage() {
   };
 
   const deleteMailMsg = async (queueId: string) => {
-    try { await api.delete(`/whm/mailqueue/${queueId}`); toast.success('Message deleted'); loadMailQueue(); }
+    try { await api.delete(`/wshm/mailqueue/${queueId}`); toast.success('Message deleted'); loadMailQueue(); }
     catch (err) { toast.error(getErrorMessage(err)); }
   };
 
   const flushMailQueue = async () => {
-    try { await api.post('/whm/mailqueue/flush'); toast.success('Mail queue flushed'); }
+    try { await api.post('/wshm/mailqueue/flush'); toast.success('Mail queue flushed'); }
     catch (err) { toast.error(getErrorMessage(err)); }
   };
 
@@ -313,8 +313,8 @@ export default function MonitorPage() {
                       <td>
                         <div className="flex gap-1">
                           <button className="btn btn-sm btn-success" onClick={() => restartService(s.name)}><RotateCcw size={11} /> Restart</button>
-                          <button className="btn btn-sm btn-secondary" onClick={() => api.post(`/whm/services/${s.name}/stop`).then(() => { toast.success('Stopped'); loadServices(); })}><Square size={11} /> Stop</button>
-                          <button className="btn btn-sm btn-secondary" onClick={() => api.post(`/whm/services/${s.name}/start`).then(() => { toast.success('Started'); loadServices(); })}><Play size={11} /> Start</button>
+                          <button className="btn btn-sm btn-secondary" onClick={() => api.post(`/wshm/services/${s.name}/stop`).then(() => { toast.success('Stopped'); loadServices(); })}><Square size={11} /> Stop</button>
+                          <button className="btn btn-sm btn-secondary" onClick={() => api.post(`/wshm/services/${s.name}/start`).then(() => { toast.success('Started'); loadServices(); })}><Play size={11} /> Start</button>
                         </div>
                       </td>
                     </tr>

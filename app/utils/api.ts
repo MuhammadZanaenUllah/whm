@@ -2,17 +2,17 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:2087';
 
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('whm_token');
+  return localStorage.getItem('wshm_token');
 }
 
 export function setToken(token: string) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem('whm_token', token);
+  localStorage.setItem('wshm_token', token);
 }
 
 export function removeToken() {
   if (typeof window === 'undefined') return;
-  localStorage.removeItem('whm_token');
+  localStorage.removeItem('wshm_token');
 }
 
 export async function apiRequest<T = any>(

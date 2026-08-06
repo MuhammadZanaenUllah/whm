@@ -22,7 +22,7 @@ export default function Header({ title, subtitle, actions }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
 
   const fetchNotifications = () => {
-    api.get('/whm/notifications').then((r) => setNotifications(r.data.data || [])).catch(() => {});
+    api.get('/wshm/notifications').then((r) => setNotifications(r.data.data || [])).catch(() => {});
   };
 
   useEffect(() => {

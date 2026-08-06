@@ -90,7 +90,7 @@ export default function WebserverPage() {
   const loadConfig = useCallback(async () => {
     setConfigLoading(true);
     try {
-      const r = await api.get('/whm/webserver/config');
+      const r = await api.get('/wshm/webserver/config');
       setConfig(r.data.data);
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setConfigLoading(false); }
@@ -99,7 +99,7 @@ export default function WebserverPage() {
   const loadPhpVersions = useCallback(async () => {
     setVersionsLoading(true);
     try {
-      const r = await api.get('/whm/webserver/php-versions');
+      const r = await api.get('/wshm/webserver/php-versions');
       const versions = r.data.data as PhpVersion[];
       setPhpVersions(versions);
       const firstInstalled = versions.find((v) => v.installed)?.version ?? '';
@@ -115,7 +115,7 @@ export default function WebserverPage() {
     if (!version) return;
     setIniLoading(true);
     try {
-      const r = await api.get(`/whm/webserver/php-ini?version=${version}`);
+      const r = await api.get(`/wshm/webserver/php-ini?version=${version}`);
       const { version: _v, ...settings } = r.data.data as Record<string, string>;
       void _v;
       setPhpIni(settings);
@@ -128,7 +128,7 @@ export default function WebserverPage() {
     if (!version) return;
     setExtsLoading(true);
     try {
-      const r = await api.get(`/whm/webserver/php-extensions?version=${version}`);
+      const r = await api.get(`/wshm/webserver/php-extensions?version=${version}`);
       setLoadedExts((r.data.data.loaded as string[]).map((e: string) => e.toLowerCase()));
       setAvailableExts((r.data.data.available as string[]).map((e: string) => e.toLowerCase()));
     } catch { setLoadedExts([]); setAvailableExts([]); }
@@ -147,7 +147,7 @@ export default function WebserverPage() {
     const label = SERVER_DISPLAY[srv.name] ?? srv.name;
     const needsInstall = srv.status === 'not_installed' || srv.status === 'unknown';
     try {
-      await api.patch('/whm/webserver/config', { activeServer: srv.name });
+      await api.patch('/wshm/webserver/config', { activeServer: srv.name });
       toast.success(needsInstall ? `${label} installed and activated` : `Switched to ${label}`);
       loadConfig();
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -157,7 +157,7 @@ export default function WebserverPage() {
   const installVersion = async (version: string) => {
     setInstallingVersion(version);
     try {
-      await api.post('/whm/webserver/php-versions/install', { version });
+      await api.post('/wshm/webserver/php-versions/install', { version });
       toast.success(`PHP ${version} installed successfully`);
       await loadPhpVersions();
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -167,7 +167,7 @@ export default function WebserverPage() {
   const removeVersion = async (version: string) => {
     setRemovingVersion(version);
     try {
-      await api.delete(`/whm/webserver/php-versions/${version}`);
+      await api.delete(`/wshm/webserver/php-versions/${version}`);
       toast.success(`PHP ${version} removed`);
       loadPhpVersions();
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -177,7 +177,7 @@ export default function WebserverPage() {
   const restartFpm = async (version: string) => {
     setRestartingFpm(version);
     try {
-      await api.post('/whm/webserver/php-versions/restart', { version });
+      await api.post('/wshm/webserver/php-versions/restart', { version });
       toast.success(`PHP ${version}-FPM restarted`);
       loadPhpVersions();
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -187,7 +187,7 @@ export default function WebserverPage() {
   const setDefaultPhp = async (version: string) => {
     setSettingDefault(version);
     try {
-      await api.post('/whm/webserver/php-versions/set-default', { version });
+      await api.post('/wshm/webserver/php-versions/set-default', { version });
       toast.success(`PHP ${version} set as system default`);
       loadPhpVersions();
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -197,7 +197,7 @@ export default function WebserverPage() {
   const saveIniSetting = async (key: string, value: string) => {
     setSavingKey(key);
     try {
-      await api.patch('/whm/webserver/php-ini', { version: iniVersion, key, value });
+      await api.patch('/wshm/webserver/php-ini', { version: iniVersion, key, value });
       setPhpIni((prev) => ({ ...prev, [key]: value }));
       toast.success(`${key} updated for PHP ${iniVersion}`);
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -209,7 +209,7 @@ export default function WebserverPage() {
     const isEnabled = loadedExts.includes(ext);
     setToggling(ext);
     try {
-      await api.post('/whm/webserver/php-extensions', { version: extVersion, extension: ext, enabled: !isEnabled });
+      await api.post('/wshm/webserver/php-extensions', { version: extVersion, extension: ext, enabled: !isEnabled });
       toast.success(`PHP ${extVersion} ${ext} ${isEnabled ? 'disabled' : 'enabled'}`);
       loadExtensions(extVersion);
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -220,7 +220,7 @@ export default function WebserverPage() {
     if (installing) return;
     setInstalling(ext);
     try {
-      await api.post('/whm/webserver/php-extensions/install', { version: extVersion, extension: ext });
+      await api.post('/wshm/webserver/php-extensions/install', { version: extVersion, extension: ext });
       toast.success(`php${extVersion}-${ext} installed and enabled`);
       loadExtensions(extVersion);
     } catch (err) { toast.error(getErrorMessage(err)); }

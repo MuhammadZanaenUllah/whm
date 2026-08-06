@@ -21,13 +21,13 @@ export default function PackagesPage() {
   const [delLoad, setDelLoad] = useState(false);
   const [form, setForm] = useState(defaultForm);
 
-  const load = () => api.get('/whm/packages').then((r) => setPackages(r.data.data || [])).catch(() => {}).finally(() => setLoading(false));
+  const load = () => api.get('/wshm/packages').then((r) => setPackages(r.data.data || [])).catch(() => {}).finally(() => setLoading(false));
   useEffect(() => { load(); }, []);
 
   const handleCreate = async () => {
     setSaving(true);
     try {
-      await api.post('/whm/packages', { ...form, priceMonthly: form.priceMonthly ? Number(form.priceMonthly) : undefined });
+      await api.post('/wshm/packages', { ...form, priceMonthly: form.priceMonthly ? Number(form.priceMonthly) : undefined });
       toast.success(`Package "${form.name}" created`); setShowCreate(false); setForm(defaultForm); load();
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setSaving(false); }
@@ -37,7 +37,7 @@ export default function PackagesPage() {
     if (!deleting) return;
     setDelLoad(true);
     try {
-      await api.delete(`/whm/packages/${deleting.id}`);
+      await api.delete(`/wshm/packages/${deleting.id}`);
       toast.success('Package deleted'); setDeleting(null); load();
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setDelLoad(false); }

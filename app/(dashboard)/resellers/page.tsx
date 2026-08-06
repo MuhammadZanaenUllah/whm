@@ -19,15 +19,15 @@ export default function ResellersPage() {
   const [form, setForm] = useState({ username: '', domain: '', email: '', packageId: '', maxAccounts: 50, allocatedDiskMb: 204800, allocatedBandwidthMb: 2048000, canOversell: false });
 
   const load = () => {
-    api.get('/whm/resellers').then((r) => setResellers(r.data.data || [])).catch(() => {}).finally(() => setLoading(false));
-    api.get('/whm/packages').then((r) => setPackages(r.data.data || [])).catch(() => {});
+    api.get('/wshm/resellers').then((r) => setResellers(r.data.data || [])).catch(() => {}).finally(() => setLoading(false));
+    api.get('/wshm/packages').then((r) => setPackages(r.data.data || [])).catch(() => {});
   };
   useEffect(() => { load(); }, []);
 
   const handleCreate = async () => {
     setSaving(true);
     try {
-      await api.post('/whm/resellers', form);
+      await api.post('/wshm/resellers', form);
       toast.success(`Reseller "${form.username}" created`); setShowCreate(false); load();
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setSaving(false); }

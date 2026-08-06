@@ -12,23 +12,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const stored = localStorage.getItem('whm_user');
+    const stored = localStorage.getItem('wshm_user');
     if (stored) { try { setUser(JSON.parse(stored)); } catch {} }
     setLoading(false);
   }, []);
 
   const login = async (username: string, password: string) => {
-    const res = await api.post('/whm/login', { username, password });
+    const res = await api.post('/wshm/login', { username, password });
     const { token, role } = res.data.data;
     const userData: User = { sub: '', username, role, token };
-    localStorage.setItem('whm_token', token);
-    localStorage.setItem('whm_user', JSON.stringify(userData));
+    localStorage.setItem('wshm_token', token);
+    localStorage.setItem('wshm_user', JSON.stringify(userData));
     setUser(userData);
   };
 
   const logout = () => {
-    localStorage.removeItem('whm_token');
-    localStorage.removeItem('whm_user');
+    localStorage.removeItem('wshm_token');
+    localStorage.removeItem('wshm_user');
     setUser(null);
     window.location.href = '/login';
   };

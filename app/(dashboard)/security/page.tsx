@@ -26,9 +26,9 @@ export default function SecurityPage() {
   const [selectedScan, setSelectedScan] = useState<(ScanResult & { findings: ScanFindings }) | null>(null);
   const [scanDetailLoading, setScanDetailLoading] = useState(false);
 
-  const loadRules = () => api.get('/whm/firewall/db-rules').then((r) => setRules(r.data.data || [])).catch((err) => toast.error('Failed to load rules: ' + getErrorMessage(err)));
-  const loadScans = () => api.get('/whm/security/scans').then((r) => setScans(r.data.data || [])).finally(() => setLoading(false));
-  const loadF2b = () => api.get('/whm/fail2ban/status').then((r) => setF2bStatus(r.data.data?.raw || '')).catch((err) => toast.error('Failed to load fail2ban status: ' + getErrorMessage(err)));
+  const loadRules = () => api.get('/wshm/firewall/db-rules').then((r) => setRules(r.data.data || [])).catch((err) => toast.error('Failed to load rules: ' + getErrorMessage(err)));
+  const loadScans = () => api.get('/wshm/security/scans').then((r) => setScans(r.data.data || [])).finally(() => setLoading(false));
+  const loadF2b = () => api.get('/wshm/fail2ban/status').then((r) => setF2bStatus(r.data.data?.raw || '')).catch((err) => toast.error('Failed to load fail2ban status: ' + getErrorMessage(err)));
 
   useEffect(() => { loadRules(); }, []);
 
@@ -48,7 +48,7 @@ export default function SecurityPage() {
   const addRule = async () => {
     setSaving(true);
     try {
-      await api.post('/whm/firewall/db-rules', ruleForm);
+      await api.post('/wshm/firewall/db-rules', ruleForm);
       toast.success('Firewall rule added'); setShowAddRule(false); loadRules();
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setSaving(false); }
@@ -58,7 +58,7 @@ export default function SecurityPage() {
     if (!deletingRule || delLoading) return;
     setDelLoading(true);
     try {
-      await api.delete(`/whm/firewall/db-rules/${deletingRule}`);
+      await api.delete(`/wshm/firewall/db-rules/${deletingRule}`);
       toast.success('Rule deleted'); setDeletingRule(null); loadRules();
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setDelLoading(false); }
@@ -66,13 +66,13 @@ export default function SecurityPage() {
 
   const banIP = async () => {
     if (!banForm.ip) return;
-    try { await api.post('/whm/fail2ban/ban', banForm); toast.success(`${banForm.ip} banned in ${banForm.jail}`); }
+    try { await api.post('/wshm/fail2ban/ban', banForm); toast.success(`${banForm.ip} banned in ${banForm.jail}`); }
     catch (err) { toast.error(getErrorMessage(err)); }
   };
 
   const triggerScan = async (type: 'clamav' | 'rkhunter' | 'aide') => {
     try {
-      await api.post('/whm/security/scan', { type });
+      await api.post('/wshm/security/scan', { type });
       toast.success(`${type} scan started`);
       setTimeout(loadScans, 2000);
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -82,7 +82,7 @@ export default function SecurityPage() {
     setScanDetailLoading(true);
     setSelectedScan(null);
     try {
-      const r = await api.get(`/whm/security/scans/${id}`);
+      const r = await api.get(`/wshm/security/scans/${id}`);
       setSelectedScan(r.data.data);
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setScanDetailLoading(false); }
@@ -161,7 +161,7 @@ export default function SecurityPage() {
                 </div>
                 <div className="flex gap-2">
                   <button className="btn btn-danger flex-1" onClick={banIP}><Ban size={13} /> Ban IP</button>
-                  <button className="btn btn-success flex-1" onClick={() => api.delete('/whm/fail2ban/ban', { data: banForm }).then(() => toast.success('IP unbanned')).catch((e) => toast.error(getErrorMessage(e)))}>
+                  <button className="btn btn-success flex-1" onClick={() => api.delete('/wshm/fail2ban/ban', { data: banForm }).then(() => toast.success('IP unbanned')).catch((e) => toast.error(getErrorMessage(e)))}>
                     <CheckCircle size={13} /> Unban IP
                   </button>
                 </div>

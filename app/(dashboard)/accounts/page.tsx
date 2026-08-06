@@ -34,7 +34,7 @@ export default function AccountsPage() {
       const params = new URLSearchParams({ page: String(p), perPage: '25' });
       if (s) params.set('search', s);
       if (st) params.set('status', st);
-      const res = await api.get(`/whm/accounts?${params}`);
+      const res = await api.get(`/wshm/accounts?${params}`);
       setAccounts(res.data.data || []);
       setTotal(res.data.meta?.total || 0);
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -44,7 +44,7 @@ export default function AccountsPage() {
   const [isFirstRender, setIsFirstRender] = useState(true);
 
   useEffect(() => {
-    api.get('/whm/packages').then((r) => setPackages(r.data.data || [])).catch(() => {});
+    api.get('/wshm/packages').then((r) => setPackages(r.data.data || [])).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export default function AccountsPage() {
   const handleCreate = async () => {
     setSaving(true);
     try {
-      const res = await api.post('/whm/accounts', form);
+      const res = await api.post('/wshm/accounts', form);
       toast.success(`Account "${form.username}" queued — Job: ${res.data.data.jobId}`);
       setShowCreate(false); setForm({ username: '', domain: '', email: '', packageId: '', password: '' }); load();
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -79,7 +79,7 @@ export default function AccountsPage() {
     if (!suspending) return;
     setActionLoad(true);
     try {
-      await api.post(`/whm/accounts/${suspending.id}/suspension`, { reason: 'Suspended by admin' });
+      await api.post(`/wshm/accounts/${suspending.id}/suspension`, { reason: 'Suspended by admin' });
       toast.success(`${suspending.username} suspended`); setSuspending(null); load();
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setActionLoad(false); }
@@ -87,7 +87,7 @@ export default function AccountsPage() {
 
   const handleUnsuspend = async (acc: Account) => {
     try {
-      await api.delete(`/whm/accounts/${acc.id}/suspension`);
+      await api.delete(`/wshm/accounts/${acc.id}/suspension`);
       toast.success(`${acc.username} unsuspended`); load();
     } catch (err) { toast.error(getErrorMessage(err)); }
   };
@@ -96,7 +96,7 @@ export default function AccountsPage() {
     if (!terminating) return;
     setActionLoad(true);
     try {
-      const res = await api.delete(`/whm/accounts/${terminating.id}`);
+      const res = await api.delete(`/wshm/accounts/${terminating.id}`);
       toast.success(`Termination queued — Job: ${res.data.data.jobId}`); setTerminating(null); load();
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setActionLoad(false); }
@@ -105,7 +105,7 @@ export default function AccountsPage() {
   const toggleTerminal = async (acc: Account) => {
     const enabling = !acc.features?.terminal;
     try {
-      const res = await api.patch(`/whm/accounts/${acc.id}/features`, { terminal: enabling });
+      const res = await api.patch(`/wshm/accounts/${acc.id}/features`, { terminal: enabling });
       setAccounts((prev) => prev.map((a) => a.id === acc.id ? { ...a, features: res.data.data.features } : a));
       toast.success(`Terminal ${enabling ? 'enabled' : 'disabled'} for ${acc.username}`);
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -113,12 +113,12 @@ export default function AccountsPage() {
 
   const impersonate = async (acc: Account) => {
     try {
-      const res = await api.post(`/whm/accounts/${acc.id}/impersonation`);
+      const res = await api.post(`/wshm/accounts/${acc.id}/impersonation`);
       const { token, accountId, username } = res.data.data;
-      const cpanelUrl = process.env.NEXT_PUBLIC_CPANEL_URL || 'http://localhost:3001';
-      const ssoUrl = `${cpanelUrl}/auth/sso?token=${encodeURIComponent(token)}&accountId=${encodeURIComponent(accountId)}&username=${encodeURIComponent(username)}&role=user`;
+      const wspUrl = process.env.NEXT_PUBLIC_WSP_URL || 'http://localhost:3001';
+      const ssoUrl = `${wspUrl}/auth/sso?token=${encodeURIComponent(token)}&accountId=${encodeURIComponent(accountId)}&username=${encodeURIComponent(username)}&role=user`;
       window.open(ssoUrl, '_blank', 'noopener,noreferrer');
-      toast.success(`Opened cPanel for ${username}`);
+      toast.success(`Opened WSP for ${username}`);
     } catch (err) { toast.error(getErrorMessage(err)); }
   };
 
@@ -180,7 +180,7 @@ export default function AccountsPage() {
                                 <TerminalSquare size={13} />
                               </button>
                             )}
-                            <button className="btn btn-icon btn-secondary text-slate-400" onClick={() => impersonate(a)} title="Open in cPanel"><ExternalLink size={13} /></button>
+                            <button className="btn btn-icon btn-secondary text-slate-400" onClick={() => impersonate(a)} title="Open in WSP"><ExternalLink size={13} /></button>
                             {a.role !== 'admin' && (
                               <button className="btn btn-icon btn-danger" onClick={() => setTerminating(a)} title="Terminate"><Trash2 size={13} /></button>
                             )}

@@ -22,7 +22,7 @@ export default function AuditPage() {
     if (f.action) params.set('action', f.action);
     if (f.from) params.set('from', f.from);
     if (f.to) params.set('to', `${f.to} 23:59:59`);
-    api.get(`/whm/security/audit-log?${params}`)
+    api.get(`/wshm/security/audit-log?${params}`)
       .then((r) => { setLogs(r.data.data || []); setTotal(r.data.meta?.total || 0); })
       .catch((err) => toast.error(getErrorMessage(err)))
       .finally(() => setLoading(false));
@@ -40,7 +40,7 @@ export default function AuditPage() {
         <div className="card p-4 mb-4 flex flex-wrap gap-3 items-end">
           <div className="flex flex-col">
             <label>Action (contains)</label>
-            <input className="input input-sm" placeholder="whm.account" value={filters.action} onChange={(e) => setFilters({ ...filters, action: e.target.value })} />
+            <input className="input input-sm" placeholder="wshm.account" value={filters.action} onChange={(e) => setFilters({ ...filters, action: e.target.value })} />
           </div>
           <div className="flex flex-col">
             <label>From Date</label>

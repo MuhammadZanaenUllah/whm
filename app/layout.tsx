@@ -29,7 +29,7 @@ const wsFont = localFont({
 });
 
 export const metadata: Metadata = {
-  title: 'Websouls WHM',
+  title: 'Websouls WSHM',
   description: 'Websouls Web Host Manager',
 };
 

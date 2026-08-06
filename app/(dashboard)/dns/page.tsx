@@ -66,7 +66,7 @@ export default function DNSPage() {
 
   const loadZones = useCallback(() => {
     setLoading(true);
-    api.get('/whm/dns/zones')
+    api.get('/wshm/dns/zones')
       .then((r) => setZones(r.data.data ?? []))
       .catch(() => toast.error('Failed to load DNS zones'))
       .finally(() => setLoading(false));
@@ -75,7 +75,7 @@ export default function DNSPage() {
   const loadRecords = useCallback(async (zone: string) => {
     setRecsLoading((p) => ({ ...p, [zone]: true }));
     try {
-      const r = await api.get(`/whm/dns/zones/${zone}/records`);
+      const r = await api.get(`/wshm/dns/zones/${zone}/records`);
       setRecords((p) => ({ ...p, [zone]: r.data.data ?? [] }));
     } catch (err) { toast.error(getErrorMessage(err)); }
     finally { setRecsLoading((p) => ({ ...p, [zone]: false })); }
@@ -95,7 +95,7 @@ export default function DNSPage() {
     e.preventDefault();
     setAdding(true);
     try {
-      await api.post('/whm/dns/zones', { zone: addForm.zone.trim().toLowerCase(), ip: addForm.ip.trim() });
+      await api.post('/wshm/dns/zones', { zone: addForm.zone.trim().toLowerCase(), ip: addForm.ip.trim() });
       toast.success(`Zone ${addForm.zone} created`);
       setShowAdd(false); setAddForm({ zone: '', ip: '' }); loadZones();
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -106,7 +106,7 @@ export default function DNSPage() {
     if (!deletingZone || delZoneLoading) return;
     setDelZoneLoading(true);
     try {
-      await api.delete(`/whm/dns/zones/${deletingZone}`);
+      await api.delete(`/wshm/dns/zones/${deletingZone}`);
       toast.success(`Zone ${deletingZone} deleted`);
       if (expandedZone === deletingZone) setExpandedZone(null);
       setDeletingZone(null); loadZones();
@@ -117,8 +117,8 @@ export default function DNSPage() {
   const handleToggleDnssec = async (zone: Zone) => {
     setDnssecLoading(zone.zone_name);
     try {
-      if (zone.dnssec_enabled) await api.delete(`/whm/dns/dnssec/${zone.zone_name}`);
-      else                     await api.post(`/whm/dns/dnssec/${zone.zone_name}/sign`);
+      if (zone.dnssec_enabled) await api.delete(`/wshm/dns/dnssec/${zone.zone_name}`);
+      else                     await api.post(`/wshm/dns/dnssec/${zone.zone_name}/sign`);
       toast.success(`DNSSEC ${zone.dnssec_enabled ? 'disabled' : 'enabled'} for ${zone.zone_name}`);
       loadZones();
     } catch (err) { toast.error(getErrorMessage(err)); }
@@ -133,7 +133,7 @@ export default function DNSPage() {
         ttl: parseInt(addRecord.ttl) || 300, content: addRecord.content,
       };
       if (addRecord.type === 'MX') body.priority = parseInt(addRecord.priority) || 10;
-      await api.post(`/whm/dns/zones/${zone}/records`, body);
+      await api.post(`/wshm/dns/zones/${zone}/records`, body);
       toast.success(`${addRecord.type} record added to ${zone}`);
       setAddRecord(BLANK_RECORD);
       await loadRecords(zone);
@@ -145,7 +145,7 @@ export default function DNSPage() {
     if (!deletingRecord || delRecordLoading) return;
     setDelRecordLoading(true);
     try {
-      await api.delete(`/whm/dns/zones/${deletingRecord.zone}/records`, {
+      await api.delete(`/wshm/dns/zones/${deletingRecord.zone}/records`, {
         data: { name: deletingRecord.name, type: deletingRecord.type },
       });
       toast.success(`${deletingRecord.type} record deleted`);
@@ -156,7 +156,7 @@ export default function DNSPage() {
   };
 
   const syncDns = async () => {
-    try { await api.post('/whm/dns/cluster/sync'); toast.success('DNS reloaded successfully'); }
+    try { await api.post('/wshm/dns/cluster/sync'); toast.success('DNS reloaded successfully'); }
     catch (err) { toast.error(getErrorMessage(err)); }
   };
 

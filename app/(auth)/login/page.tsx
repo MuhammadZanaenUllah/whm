@@ -43,7 +43,7 @@ export default function LoginPage() {
 
         <div className="flex items-center gap-3 z-10">
           <div className="w-10 h-10 bg-gradient-to-tr from-[#00DFAB] to-[#00b88d] rounded-xl flex items-center justify-center text-[#1d1d1d] font-black shadow-md shadow-[#00DFAB]/10 border border-[#00DFAB]/20">W.</div>
-          <span className="text-white font-extrabold text-lg tracking-tight">Websouls WHM</span>
+          <span className="text-white font-extrabold text-lg tracking-tight">Websouls WSHM</span>
         </div>
 
         <div className="z-10 max-w-lg space-y-8">
@@ -83,7 +83,7 @@ export default function LoginPage() {
         <div className="w-full max-w-[390px] z-10">
           <div className="lg:hidden flex items-center gap-2 mb-8 animate-fade-in">
             <div className="w-8 h-8 bg-gradient-to-tr from-[#00DFAB] to-[#00b88d] rounded-lg flex items-center justify-center text-[#1d1d1d] font-black text-sm">W.</div>
-            <span className="font-extrabold text-white">Websouls WHM</span>
+            <span className="font-extrabold text-white">Websouls WSHM</span>
           </div>
 
           <div className="mb-8">
@@ -130,7 +130,7 @@ export default function LoginPage() {
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-[#1d1d1d]/30 border-t-[#1d1d1d] rounded-full animate-spin" />
                 ) : (
-                  <><Shield size={14} /> Sign In to WHM</>
+                  <><Shield size={14} /> Sign In to WSHM</>
                 )}
               </button>
             </form>
@@ -139,7 +139,7 @@ export default function LoginPage() {
           <div className="mt-5 p-4 bg-[#00DFAB]/5 border border-[#00DFAB]/10 rounded-xl">
             <p className="text-slate-400 text-xs flex items-start gap-2.5 font-medium leading-relaxed">
               <Shield size={14} className="mt-0.5 shrink-0 text-[#00DFAB]" />
-              <span>This is a privileged WHM administrator portal. All transactions and configuration commands are written to the audit log.</span>
+              <span>This is a privileged WSHM administrator portal. All transactions and configuration commands are written to the audit log.</span>
             </p>
           </div>
         </div>

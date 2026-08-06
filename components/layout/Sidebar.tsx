@@ -58,7 +58,7 @@ export default function Sidebar() {
           W
         </div>
         <div>
-          <div className="text-white font-extrabold text-sm leading-tight tracking-tight">Websouls WHM</div>
+          <div className="text-white font-extrabold text-sm leading-tight tracking-tight">Websouls WSHM</div>
           <div className="text-[#00DFAB] text-[10px] font-bold uppercase tracking-wider">Server Manager</div>
         </div>
       </div>
