@@ -7,10 +7,17 @@ import '@xterm/xterm/css/xterm.css';
 type Status = 'connecting' | 'connected' | 'disconnected' | 'error';
 
 // Derived once from NEXT_PUBLIC_API_URL so the server IP only ever lives in one place (.env.local).
-const API_HOST = (() => {
-  try { return new URL(process.env.NEXT_PUBLIC_API_URL || 'https://localhost:2087').hostname; }
-  catch { return 'localhost'; }
+const API_URL = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_API_URL || 'https://localhost:2087'); }
+  catch { return new URL('https://localhost:2087'); }
 })();
+const API_HOST = API_URL.hostname;
+// The real backend route is /wshm/terminal/ws on the same host/port/scheme
+// everything else talks to (serverapi's own Fastify server, via
+// @fastify/websocket) — not a separate nginx proxy on a hardcoded port 8080,
+// which nothing in this stack actually listens on.
+const TERMINAL_WS_URL = (token: string) =>
+  `${API_URL.protocol === 'https:' ? 'wss' : 'ws'}://${API_URL.host}/wshm/terminal/ws?token=${token}`;
 
 export default function TerminalPage() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -71,9 +78,8 @@ export default function TerminalPage() {
       const ro = new ResizeObserver(() => { try { fitAddon.fit(); } catch {} });
       ro.observe(containerRef.current);
 
-      // Build WebSocket URL — plain ws:// via nginx proxy on port 8080 (no cert issue).
       const token = localStorage.getItem('wshm_token') || '';
-      const wsUrl = `ws://${API_HOST}:8080/ws/wshm-terminal?token=${token}`;
+      const wsUrl = TERMINAL_WS_URL(token);
 
       term.writeln(`\x1b[2m\x1b[36mConnecting to root@${API_HOST}...\x1b[0m\r\n`);
 

@@ -4,15 +4,17 @@ import Header from '@/components/layout/Header';
 import Modal from '@/components/ui/Modal';
 import api, { getErrorMessage } from '@/lib/api';
 import toast from 'react-hot-toast';
-import { Shield, Plus, Trash2, Ban, CheckCircle, Search, AlertTriangle, Eye } from 'lucide-react';
+import { Shield, Plus, Trash2, Ban, CheckCircle, Search, AlertTriangle, Eye, ShieldCheck, ShieldOff } from 'lucide-react';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 
 interface FirewallRule { id: string; description: string; type: string; protocol: string; source_ip: string | null; port: string; enabled: boolean; }
 interface ScanResult { id: string; scan_type: string; status: string; findings: unknown; started_at: string; completed_at: string | null; }
 interface ScanFindings { threats?: string[]; report?: string; output?: string; error?: string; }
+interface ModsecStatus { enabled: boolean; rulesDir?: string; }
+interface ModsecRule { name: string; enabled: boolean; path: string; }
 
 export default function SecurityPage() {
-  const [tab, setTab] = useState<'firewall' | 'fail2ban' | 'scans'>('firewall');
+  const [tab, setTab] = useState<'firewall' | 'fail2ban' | 'modsec' | 'scans'>('firewall');
   const [rules, setRules] = useState<FirewallRule[]>([]);
   const [scans, setScans] = useState<ScanResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -25,16 +27,30 @@ export default function SecurityPage() {
   const [delLoading, setDelLoading] = useState(false);
   const [selectedScan, setSelectedScan] = useState<(ScanResult & { findings: ScanFindings }) | null>(null);
   const [scanDetailLoading, setScanDetailLoading] = useState(false);
+  const [modsecStatus, setModsecStatus] = useState<ModsecStatus | null>(null);
+  const [modsecRules, setModsecRules] = useState<ModsecRule[]>([]);
+  const [modsecLoading, setModsecLoading] = useState(false);
+  const [togglingRule, setTogglingRule] = useState<string | null>(null);
 
   const loadRules = () => api.get('/wshm/firewall/db-rules').then((r) => setRules(r.data.data || [])).catch((err) => toast.error('Failed to load rules: ' + getErrorMessage(err)));
   const loadScans = () => api.get('/wshm/security/scans').then((r) => setScans(r.data.data || [])).finally(() => setLoading(false));
   const loadF2b = () => api.get('/wshm/fail2ban/status').then((r) => setF2bStatus(r.data.data?.raw || '')).catch((err) => toast.error('Failed to load fail2ban status: ' + getErrorMessage(err)));
+  const loadModsec = () => {
+    setModsecLoading(true);
+    Promise.all([
+      api.get('/wshm/modsec/status').then((r) => setModsecStatus(r.data.data)),
+      api.get('/wshm/modsec/rules').then((r) => setModsecRules(r.data.data?.rules || [])),
+    ])
+      .catch((err) => toast.error('Failed to load ModSecurity info: ' + getErrorMessage(err)))
+      .finally(() => setModsecLoading(false));
+  };
 
   useEffect(() => { loadRules(); }, []);
 
   useEffect(() => {
     if (tab === 'scans' && scans.length === 0) { setLoading(true); loadScans(); }
     if (tab === 'fail2ban') loadF2b();
+    if (tab === 'modsec') loadModsec();
   }, [tab]);
 
   useEffect(() => {
@@ -70,6 +86,16 @@ export default function SecurityPage() {
     catch (err) { toast.error(getErrorMessage(err)); }
   };
 
+  const toggleModsecRule = async (rule: ModsecRule) => {
+    setTogglingRule(rule.name);
+    try {
+      await api.patch(`/wshm/modsec/rules/${encodeURIComponent(rule.name)}`, { enabled: !rule.enabled });
+      toast.success(`${rule.name} ${!rule.enabled ? 'enabled' : 'disabled'}`);
+      setModsecRules((prev) => prev.map((r) => (r.name === rule.name ? { ...r, enabled: !rule.enabled } : r)));
+    } catch (err) { toast.error(getErrorMessage(err)); }
+    finally { setTogglingRule(null); }
+  };
+
   const triggerScan = async (type: 'clamav' | 'rkhunter' | 'aide') => {
     try {
       await api.post('/wshm/security/scan', { type });
@@ -98,14 +124,16 @@ export default function SecurityPage() {
       <Header title="Security & Firewall" subtitle="Firewall rules, fail2ban, and security scans" />
       <main className="p-6 flex-1">
         <div className="flex flex-wrap gap-1 bg-slate-200/50 p-1 rounded-xl max-w-max border border-slate-200/30 backdrop-blur-sm mb-6 shadow-sm">
-          {(['firewall', 'fail2ban', 'scans'] as const).map((t) => {
+          {(['firewall', 'fail2ban', 'modsec', 'scans'] as const).map((t) => {
             const isActive = tab === t;
             const icon = t === 'fail2ban'
               ? <Ban size={14} className={isActive ? 'text-[#00DFAB]' : 'text-slate-500'} />
               : t === 'scans'
                 ? <Search size={14} className={isActive ? 'text-[#00DFAB]' : 'text-slate-500'} />
-                : <Shield size={14} className={isActive ? 'text-[#00DFAB]' : 'text-slate-500'} />;
-            const label = t === 'fail2ban' ? 'Fail2ban' : t === 'scans' ? 'Security Scans' : 'Firewall';
+                : t === 'modsec'
+                  ? <ShieldCheck size={14} className={isActive ? 'text-[#00DFAB]' : 'text-slate-500'} />
+                  : <Shield size={14} className={isActive ? 'text-[#00DFAB]' : 'text-slate-500'} />;
+            const label = t === 'fail2ban' ? 'Fail2ban' : t === 'scans' ? 'Security Scans' : t === 'modsec' ? 'ModSecurity' : 'Firewall';
             return (
               <button key={t} onClick={() => setTab(t)}
                 className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-all duration-200 ${isActive ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600 hover:text-slate-800 hover:bg-white/40'}`}>
@@ -171,6 +199,61 @@ export default function SecurityPage() {
               <div className="flex items-center gap-2 mb-3"><Shield size={15} className="text-[#00DFAB]" /><span className="font-semibold text-slate-700 text-sm">Fail2ban Status</span></div>
               <pre className="text-xs text-slate-600 bg-slate-50 rounded-lg p-3 font-mono leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto">{f2bStatus || 'Click "Refresh" to load fail2ban status'}</pre>
               <button className="btn btn-secondary btn-sm mt-2" onClick={loadF2b}>Refresh</button>
+            </div>
+          </div>
+        )}
+
+        {/* ModSecurity */}
+        {tab === 'modsec' && (
+          <div className="space-y-4">
+            <div className="card p-5 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                {modsecStatus?.enabled
+                  ? <ShieldCheck size={20} className="text-[#00DFAB]" />
+                  : <ShieldOff size={20} className="text-red-500" />}
+                <div>
+                  <div className="font-semibold text-slate-700 text-sm">
+                    ModSecurity is {modsecLoading ? 'checking…' : modsecStatus?.enabled ? 'active' : 'not active'}
+                  </div>
+                  {modsecStatus?.rulesDir && <div className="text-xs text-slate-400 font-mono mt-0.5">{modsecStatus.rulesDir}</div>}
+                </div>
+              </div>
+              <button className="btn btn-secondary btn-sm" onClick={loadModsec} disabled={modsecLoading}>Refresh</button>
+            </div>
+
+            <div className="card">
+              <div className="p-4 border-b border-slate-100 section-header">
+                <span className="font-semibold text-slate-700 text-sm">{modsecRules.length} rule sets</span>
+              </div>
+              {modsecLoading
+                ? <div className="flex justify-center py-8"><div style={{ width: 20, height: 20, border: '2px solid #e2e8f0', borderTopColor: '#00DFAB', borderRadius: '50%', animation: 'spin .7s linear infinite' }} /></div>
+                : modsecRules.length === 0
+                  ? <div className="text-center py-10 text-slate-400 text-sm">No ModSecurity rule files found.</div>
+                  : (
+                    <div className="table-wrapper">
+                      <table>
+                        <thead><tr><th>Rule Set</th><th>Path</th><th>Status</th><th /></tr></thead>
+                        <tbody>
+                          {modsecRules.map((r) => (
+                            <tr key={r.name}>
+                              <td><span className="text-sm font-medium text-slate-700">{r.name}</span></td>
+                              <td><span className="text-xs font-mono text-slate-500">{r.path}</span></td>
+                              <td><span className={`badge ${r.enabled ? 'badge-success' : 'badge-gray'}`}>{r.enabled ? 'Enabled' : 'Disabled'}</span></td>
+                              <td>
+                                <button
+                                  className={`btn btn-sm ${r.enabled ? 'btn-danger' : 'btn-success'}`}
+                                  disabled={togglingRule === r.name}
+                                  onClick={() => toggleModsecRule(r)}
+                                >
+                                  {togglingRule === r.name ? <span className="spinner" /> : r.enabled ? 'Disable' : 'Enable'}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
             </div>
           </div>
         )}
