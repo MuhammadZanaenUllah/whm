@@ -4,7 +4,7 @@ import Header from '@/components/layout/Header';
 import Modal from '@/components/ui/Modal';
 import api, { getErrorMessage } from '@/lib/api';
 import toast from 'react-hot-toast';
-import { Shield, Plus, Trash2, Ban, CheckCircle, Search, AlertTriangle, Eye, ShieldCheck, ShieldOff } from 'lucide-react';
+import { Shield, Plus, Trash2, Ban, CheckCircle, Search, AlertTriangle, Eye, ShieldCheck, ShieldOff, KeyRound } from 'lucide-react';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 
 interface FirewallRule { id: string; description: string; type: string; protocol: string; source_ip: string | null; port: string; enabled: boolean; }
@@ -12,9 +12,14 @@ interface ScanResult { id: string; scan_type: string; status: string; findings: 
 interface ScanFindings { threats?: string[]; report?: string; output?: string; error?: string; }
 interface ModsecStatus { enabled: boolean; rulesDir?: string; }
 interface ModsecRule { name: string; enabled: boolean; path: string; }
+interface SshConfig {
+  PermitRootLogin: string | null; PasswordAuthentication: string | null; PubkeyAuthentication: string | null;
+  Port: string | null; MaxAuthTries: string | null; AllowUsers: string | null;
+  X11Forwarding: string | null; ClientAliveInterval: string | null;
+}
 
 export default function SecurityPage() {
-  const [tab, setTab] = useState<'firewall' | 'fail2ban' | 'modsec' | 'scans'>('firewall');
+  const [tab, setTab] = useState<'firewall' | 'fail2ban' | 'modsec' | 'ssh' | 'scans'>('firewall');
   const [rules, setRules] = useState<FirewallRule[]>([]);
   const [scans, setScans] = useState<ScanResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -31,6 +36,11 @@ export default function SecurityPage() {
   const [modsecRules, setModsecRules] = useState<ModsecRule[]>([]);
   const [modsecLoading, setModsecLoading] = useState(false);
   const [togglingRule, setTogglingRule] = useState<string | null>(null);
+  const [sshConfig, setSshConfig] = useState<SshConfig | null>(null);
+  const [sshForm, setSshForm] = useState<Partial<SshConfig>>({});
+  const [sshLoading, setSshLoading] = useState(false);
+  const [sshSaving, setSshSaving] = useState(false);
+  const [showSshConfirm, setShowSshConfirm] = useState(false);
 
   const loadRules = () => api.get('/wshm/firewall/db-rules').then((r) => setRules(r.data.data || [])).catch((err) => toast.error('Failed to load rules: ' + getErrorMessage(err)));
   const loadScans = () => api.get('/wshm/security/scans').then((r) => setScans(r.data.data || [])).finally(() => setLoading(false));
@@ -45,12 +55,44 @@ export default function SecurityPage() {
       .finally(() => setModsecLoading(false));
   };
 
+  const loadSsh = () => {
+    setSshLoading(true);
+    api.get('/wshm/ssh/config')
+      .then((r) => { setSshConfig(r.data.data); setSshForm(r.data.data); })
+      .catch((err) => toast.error('Failed to load SSH config: ' + getErrorMessage(err)))
+      .finally(() => setSshLoading(false));
+  };
+
+  const changedSshFields = (): Record<string, string> => {
+    const changes: Record<string, string> = {};
+    if (!sshConfig) return changes;
+    for (const key of Object.keys(sshForm) as (keyof SshConfig)[]) {
+      const val = sshForm[key];
+      if (val != null && val !== '' && val !== sshConfig[key]) changes[key] = val;
+    }
+    return changes;
+  };
+
+  const saveSshConfig = async () => {
+    const changes = changedSshFields();
+    if (Object.keys(changes).length === 0) { setShowSshConfirm(false); return; }
+    setSshSaving(true);
+    try {
+      const r = await api.patch('/wshm/ssh/config', changes);
+      setSshConfig(r.data.data); setSshForm(r.data.data);
+      toast.success('SSH config updated and sshd reloaded');
+      setShowSshConfirm(false);
+    } catch (err) { toast.error(getErrorMessage(err)); }
+    finally { setSshSaving(false); }
+  };
+
   useEffect(() => { loadRules(); }, []);
 
   useEffect(() => {
     if (tab === 'scans' && scans.length === 0) { setLoading(true); loadScans(); }
     if (tab === 'fail2ban') loadF2b();
     if (tab === 'modsec') loadModsec();
+    if (tab === 'ssh' && !sshConfig) loadSsh();
   }, [tab]);
 
   useEffect(() => {
@@ -124,7 +166,7 @@ export default function SecurityPage() {
       <Header title="Security & Firewall" subtitle="Firewall rules, fail2ban, and security scans" />
       <main className="p-6 flex-1">
         <div className="flex flex-wrap gap-1 bg-slate-200/50 p-1 rounded-xl max-w-max border border-slate-200/30 backdrop-blur-sm mb-6 shadow-sm">
-          {(['firewall', 'fail2ban', 'modsec', 'scans'] as const).map((t) => {
+          {(['firewall', 'fail2ban', 'modsec', 'ssh', 'scans'] as const).map((t) => {
             const isActive = tab === t;
             const icon = t === 'fail2ban'
               ? <Ban size={14} className={isActive ? 'text-[#00DFAB]' : 'text-slate-500'} />
@@ -132,8 +174,10 @@ export default function SecurityPage() {
                 ? <Search size={14} className={isActive ? 'text-[#00DFAB]' : 'text-slate-500'} />
                 : t === 'modsec'
                   ? <ShieldCheck size={14} className={isActive ? 'text-[#00DFAB]' : 'text-slate-500'} />
-                  : <Shield size={14} className={isActive ? 'text-[#00DFAB]' : 'text-slate-500'} />;
-            const label = t === 'fail2ban' ? 'Fail2ban' : t === 'scans' ? 'Security Scans' : t === 'modsec' ? 'ModSecurity' : 'Firewall';
+                  : t === 'ssh'
+                    ? <KeyRound size={14} className={isActive ? 'text-[#00DFAB]' : 'text-slate-500'} />
+                    : <Shield size={14} className={isActive ? 'text-[#00DFAB]' : 'text-slate-500'} />;
+            const label = t === 'fail2ban' ? 'Fail2ban' : t === 'scans' ? 'Security Scans' : t === 'modsec' ? 'ModSecurity' : t === 'ssh' ? 'SSH' : 'Firewall';
             return (
               <button key={t} onClick={() => setTab(t)}
                 className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-all duration-200 ${isActive ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600 hover:text-slate-800 hover:bg-white/40'}`}>
@@ -254,6 +298,84 @@ export default function SecurityPage() {
                       </table>
                     </div>
                   )}
+            </div>
+          </div>
+        )}
+
+        {/* SSH Hardening */}
+        {tab === 'ssh' && (
+          <div className="space-y-4">
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-start gap-2">
+              <AlertTriangle size={15} className="text-amber-600 shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-700">
+                Changes are syntax-checked with <code className="font-mono">sshd -t</code> before they take effect — an invalid change is rejected and the previous config is kept. Even so, disabling password authentication or changing the port can lock out access if no working SSH key or firewall rule is already in place. Double-check before saving.
+              </p>
+            </div>
+
+            <div className="card p-5">
+              {sshLoading || !sshConfig ? (
+                <div className="flex justify-center py-12"><div className="spinner" /></div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="form-group">
+                    <label>Permit Root Login</label>
+                    <select className="input" value={sshForm.PermitRootLogin ?? ''} onChange={(e) => setSshForm({ ...sshForm, PermitRootLogin: e.target.value })}>
+                      <option value="yes">yes</option>
+                      <option value="no">no</option>
+                      <option value="prohibit-password">prohibit-password (key only)</option>
+                      <option value="forced-commands-only">forced-commands-only</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Password Authentication</label>
+                    <select className="input" value={sshForm.PasswordAuthentication ?? ''} onChange={(e) => setSshForm({ ...sshForm, PasswordAuthentication: e.target.value })}>
+                      <option value="yes">yes</option>
+                      <option value="no">no (key-only login)</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Pubkey Authentication</label>
+                    <select className="input" value={sshForm.PubkeyAuthentication ?? ''} onChange={(e) => setSshForm({ ...sshForm, PubkeyAuthentication: e.target.value })}>
+                      <option value="yes">yes</option>
+                      <option value="no">no</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>SSH Port</label>
+                    <input className="input font-mono" value={sshForm.Port ?? ''} onChange={(e) => setSshForm({ ...sshForm, Port: e.target.value })} placeholder="22" />
+                  </div>
+                  <div className="form-group">
+                    <label>Max Auth Tries</label>
+                    <input className="input" value={sshForm.MaxAuthTries ?? ''} onChange={(e) => setSshForm({ ...sshForm, MaxAuthTries: e.target.value })} placeholder="6" />
+                  </div>
+                  <div className="form-group">
+                    <label>Client Alive Interval (seconds)</label>
+                    <input className="input" value={sshForm.ClientAliveInterval ?? ''} onChange={(e) => setSshForm({ ...sshForm, ClientAliveInterval: e.target.value })} placeholder="0" />
+                  </div>
+                  <div className="form-group">
+                    <label>X11 Forwarding</label>
+                    <select className="input" value={sshForm.X11Forwarding ?? ''} onChange={(e) => setSshForm({ ...sshForm, X11Forwarding: e.target.value })}>
+                      <option value="yes">yes</option>
+                      <option value="no">no</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Allow Users (space-separated, blank = all)</label>
+                    <input className="input font-mono text-xs" value={sshForm.AllowUsers ?? ''} onChange={(e) => setSshForm({ ...sshForm, AllowUsers: e.target.value })} placeholder="root deploy" />
+                  </div>
+                </div>
+              )}
+              {!sshLoading && sshConfig && (
+                <div className="mt-5 flex justify-end">
+                  <button
+                    className="btn btn-primary btn-sm"
+                    disabled={sshSaving || Object.keys(changedSshFields()).length === 0}
+                    onClick={() => setShowSshConfirm(true)}
+                  >
+                    Save & Reload sshd
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -439,6 +561,17 @@ export default function SecurityPage() {
         message="Are you sure you want to delete this firewall rule?"
         confirmLabel="Delete"
         loading={delLoading}
+        variant="danger"
+      />
+
+      <ConfirmDialog
+        open={showSshConfirm}
+        onClose={() => setShowSshConfirm(false)}
+        onConfirm={saveSshConfig}
+        title="Apply SSH Config Changes"
+        message={`This will update: ${Object.entries(changedSshFields()).map(([k, v]) => `${k}=${v}`).join(', ')}. The config is syntax-checked before applying — an invalid change is rejected automatically. Continue?`}
+        confirmLabel="Apply"
+        loading={sshSaving}
         variant="danger"
       />
     </>
